@@ -23,3 +23,7 @@ PETG, 4 walls, no supports. Print one rail first and test it on your bar.
 The configurator starts with bars of 300 x 45 mm and the rail's main hole 132 mm from the end marked IN. You can change these under "Bar and rail sizes". Check the hole spacing on two real bars before you drill.
 
 Unofficial, not made or endorsed by Shelly. Made with the help of AI (Claude).
+
+## License
+
+The configurator (`index.html`) is under the [MIT License](LICENSE). It does not cover the printed parts in `3mf`, `step` and `cad`.
