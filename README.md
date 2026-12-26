@@ -7,6 +7,13 @@ Plan a pattern of Shelly Nolu Bars by drag and drop and read off the drill holes
 - Click any free end to make it the start. All holes are measured from hole 1.
 - The pattern is stored in the page address, so you can bookmark or share it.
 
+## Print files
+
+- [`3mf/nolu_plate_4_sets.3mf`](3mf/nolu_plate_4_sets.3mf): four wall rails and four washers on one plate (222 x 178 mm)
+- [`3mf/nolu_drill_jig.3mf`](3mf/nolu_drill_jig.3mf): drill jig with A and B holes (234 mm long)
+
+PETG, 4 walls, no supports. Print one rail first and test it on your bar.
+
 It assumes bars of exactly 300 mm and the rail's main hole 132 mm from the end marked IN. Check the hole spacing on two real bars before you drill.
 
 Unofficial, not made or endorsed by Shelly. Made with the help of AI (Claude).
