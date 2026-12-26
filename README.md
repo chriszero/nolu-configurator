@@ -14,6 +14,12 @@ Plan a pattern of Shelly Nolu Bars by drag and drop and read off the drill holes
 
 PETG, 4 walls, no supports. Print one rail first and test it on your bar.
 
-It assumes bars of exactly 300 mm and the rail's main hole 132 mm from the end marked IN. Check the hole spacing on two real bars before you drill.
+## Change the parts
+
+[`cad`](cad) has the parametric sources with a table of what to change, [`step`](step) the rail and washer for other CAD programs.
+
+## Before you drill
+
+The configurator starts with bars of 300 x 45 mm and the rail's main hole 132 mm from the end marked IN. You can change these under "Bar and rail sizes". Check the hole spacing on two real bars before you drill.
 
 Unofficial, not made or endorsed by Shelly. Made with the help of AI (Claude).

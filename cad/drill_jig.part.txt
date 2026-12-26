@@ -1,0 +1,49 @@
+partdown 3
+part "Drill jig" {
+  material "PETG"
+  color "#ff6f59"
+  made by print(walls: 4, infill: 30)
+
+  // ---- Change these first: step and side offset follow from them ----
+  param bar_length = 300 mm in 280..320 mm "Bar: length"
+  param bar_width = 45 mm in 40..50 mm "Bar: width"
+  // why: Same value as screw_y in rail.
+  param screw_y = 20 mm in 17..24 mm "Screw hole: distance from the middle of the rail"
+  // Middle of the clicked-in rail, measured from the end of the bar marked IN.
+  param rail_middle = 152 mm in 145..160 mm "Bar: middle of the rail from the IN end"
+
+  // ---- Details ----
+  param min_width = 34 mm in 30..45 mm "Width, grows by itself if A and B need more room"
+  param base = 3 mm in 2..5 mm "Thickness"
+  param lip = 14 mm in 10..20 mm "Height of the spirit level edge"
+  param tip = 3.2 mm in 2.5..6 mm "Hole for nail or pencil"
+  param letter = 9 mm in 6..10 mm "Letter height"
+  let end = 11 mm
+  // Two bars plugged together at a right angle: along the 45 degree line, and to one side of it.
+  let step = bar_length / sqrt(2)
+  let side = (bar_width + 2 * (rail_middle - screw_y) - bar_length) / sqrt(2)
+  // why: Below about 2.5 mm the holes A and B run together. Then mark the holes with the values from the configurator.
+  let apart = sqrt(side * side)
+  let letter_y = side / apart * (letter / 2 + 1.86 mm)
+  let width = max(min_width, 2 * apart + tip + 9 mm)
+  sketch plan on xy { plate_area = rect(step + 2 * end, width, corner: 2 mm) }
+  plate = extrude(plan, base)
+  sketch lip_plan on xy {
+    rail_line = rect(step + 2 * end - 4 mm, 3 mm, center: [0, width / 2 - 1.5 mm])
+    lips = rail_line + mirror(rail_line, across: x)
+  }
+  ledges = extrude(lip_plan, lip)
+  sketch hole_plan on xy {
+    first = circle(d: tip, center: [-step / 2, 0])
+    hole_a = circle(d: tip, center: [step / 2, side])
+    hole_b = circle(d: tip, center: [step / 2, -side])
+  }
+  tip_holes = cut(hole_plan)
+  sketch marks on plate.top {
+    ring = circle(d: 12 mm, center: [-step / 2, 0]) - circle(d: 8.5 mm, center: [-step / 2, 0])
+    mark_a = text("A", height: letter, font: bold, at: [step / 2 - 11.5 mm, letter_y - letter / 2], align: center)
+    mark_b = text("B", height: letter, font: bold, at: [step / 2 - 11.5 mm, -letter_y - letter / 2], align: center)
+  }
+  engraving = cut(marks, depth: 1 mm)
+  frame print_bed = place(plate.bottom, at: [0, 0])
+}

@@ -20,6 +20,7 @@ button{cursor:pointer}button:disabled{opacity:.45;cursor:default}
 #v{display:block;width:100%;height:min(62vh,600px);background:#fff;border:1px solid var(--line);border-radius:8px;user-select:none;-webkit-user-select:none}
 #v .bar{cursor:grab;touch-action:none}#v .add{cursor:pointer}#v .add:focus{outline:none}#v .add:focus circle{stroke-width:9}
 #cnt{display:inline-flex;align-items:center;gap:6px}#cnt button{width:44px;padding:0}#n{width:4.2em;text-align:center;-moz-appearance:textfield;appearance:textfield}#n::-webkit-inner-spin-button{display:none}
+details{margin:14px 0}summary{cursor:pointer;font-weight:600;min-height:44px;display:list-item;padding:10px 0}.row label{display:inline-flex;gap:8px;align-items:center}.row label input{width:6em}
 #msg{min-height:1.5em;color:var(--org);font-weight:600}
 button[aria-pressed=true]{background:var(--org);border-color:var(--org);color:#fff}
 #v .end{cursor:pointer}#v .end:focus{outline:none}#v .end:focus circle{stroke-width:12}
@@ -40,28 +41,32 @@ ul{margin:0 0 20px;padding-left:20px;color:var(--sub);max-width:80ch}
 <p><b id="sum"></b></p>
 <p id="off"></p>
 <div class="no"><section><h2 data-t="save"></h2><p data-t="savep"></p><div class="row"><button id="print" data-t="print"></button><button id="copy" data-t="copy"></button><button id="link" data-t="link"></button></div></section></div>
+<details class="no"><summary>Bar and rail sizes</summary>
+<p>Only change these if your bars measure differently or you changed the rail. They match the parameters of the CAD files.</p>
+<div class="row"><label>Bar length (mm) <input id="d0" type="number" min="280" max="320" step="0.1"></label><label>Bar width (mm) <input id="d1" type="number" min="40" max="50" step="0.1"></label><label>IN end to screw hole (mm) <input id="d2" type="number" min="121" max="143" step="0.1"></label><button id="dres">Reset</button></div></details>
 <h2 style="margin-top:14px" data-t="tab"></h2>
 <div class="wrap"><table><thead><tr id="th"></tr></thead><tbody id="tb"></tbody></table></div>
 <h2 style="margin-top:18px" data-t="notes"></h2><ul id="ul"></ul>
 </main>
 <script>{
 const T={title:'Nolu Bars configurator',intro:'Drag a new bar onto a free slot, or tap a plus. Drag a placed bar to move it with everything attached to it. Tap a bar to select it.',drag:'Drag a bar',undo:'Undo',del:'Remove selected',rl:'45° left',rr:'45° right',start:'Choose start',nb:'Bars',over:'More than one set of 9. The Shelly app accepts up to 256 bars, but the rated 5 V, 2 A only covers about 9 at full power.',stop:'No room for more bars here. Move a bar first.',pre:'Load a pattern …',save:'Take it to the wall',savep:'The print view contains the drawing and the table. The link stores your pattern in the address.',print:'Print or PDF',copy:'Copy table',link:'Copy link',tab:'Drill holes',notes:'Before you drill',
-th:['Hole','From hole 1: sideways','up','From previous: hole','sideways','up','Jig','Small hole points'],bars:'bars',size:'pattern',right:'right',left:'left',copied:'Copied',nocopy:'Copying is not possible here',pick:'Click the end where the controller connects.',nopick:'No other end can be the start in this pattern.',full:'No free slot here.',straight:'straight, 300 mm',level:'tilted, use the values',
-ul:['All values in mm, calculated for bars of exactly 300 mm. Plug two real bars together with their rails and compare the hole spacing first.','Hole 1 belongs to the bar at the start. All other holes are measured from it, negative "up" values are below it.','Large hole towards the end marked IN, small hole towards OUT. The hooks also fit the wrong way round, but the bar would then sit 40 mm off.','Jig: ring on the hole in the column "From previous", then mark through the hole next to A or B. Keep the raised edge level or plumb.','Check for cables and pipes in the wall.','One Shelly set has 9 bars and is rated for 5 V, 2 A, with up to 1.1 W per bar. The Shelly app accepts up to 256 bars, but that is a software setting and says nothing about the power for them.','Unofficial, not made or endorsed by Shelly.']}
-const $=i=>document.getElementById(i),v=$('v'),L=300,W=45,HOLE=132,SMALL=182,CTL=60,MAX=256,SET=9,R=Math.PI/180
+th:['Hole','From hole 1: sideways','up','From previous: hole','sideways','up','Jig','Small hole points'],bars:'bars',size:'pattern',right:'right',left:'left',copied:'Copied',nocopy:'Copying is not possible here',pick:'Click the end where the controller connects.',nopick:'No other end can be the start in this pattern.',full:'No free slot here.',straight:'straight',level:'tilted, use the values',
+ul:['All values in mm, calculated from the sizes under "Bar and rail sizes". Plug two real bars together with their rails and compare the hole spacing first.','Hole 1 belongs to the bar at the start. All other holes are measured from it, negative "up" values are below it.','Large hole towards the end marked IN, small hole towards OUT. The hooks also fit the wrong way round, but the bar would then sit out of place.','Jig: ring on the hole in the column "From previous", then mark through the hole next to A or B. Keep the raised edge level or plumb.','Check for cables and pipes in the wall.','One Shelly set has 9 bars and is rated for 5 V, 2 A, with up to 1.1 W per bar. The Shelly app accepts up to 256 bars, but that is a software setting and says nothing about the power for them.','Unofficial, not made or endorsed by Shelly.']}
+const $=i=>document.getElementById(i),v=$('v'),DIM=[['L',300,280,320],['W',45,40,50],['HOLE',132,121,143]],CTL=60,MAX=256,SET=9,R=Math.PI/180
+let L=300,W=45,HOLE=132
 const PRE={'Zigzag':[-45,'- 0R 1L 2R 3L 4R'],'Two rows':[-45,'- 0L 1L 2R 3L 4R 5L 0R 7L'],'Tree':[-90,'- 0S 0L 0R 1S 1L 1R 4L 4R'],'Steps':[0,'- 0L 1R 2L 3R 4L'],'Square':[0,'- 0R 1R 2R'],'Line':[0,'- 0S 1S 2S']}
 const parse=s=>{const o=[];for(const q of s.split(' ')){if(!o.length){if(q!=='-')return null;o.push({p:-1,o:'-'});continue}const m=/^(\d+)([SLR])$/.exec(q);if(!m||+m[1]>=o.length||o.length>=MAX||o.some(b=>b.p===+m[1]&&b.o===m[2]))return null;o.push({p:+m[1],o:m[2]})}return o}
 const ser=()=>S.bars.map(b=>b.p<0?'-':b.p+b.o).join(' ')
-let S={bars:parse(PRE.Zigzag[1]),ang:-45},sel=-1,hist=[],drag=null,view=null,pick0=false
+let S={bars:parse(PRE.Zigzag[1]),ang:-45,d:[300,45,132]},sel=-1,hist=[],drag=null,view=null,pick0=false
 const t=k=>T[k],rot=(x,y,a)=>[x*Math.cos(a*R)-y*Math.sin(a*R),x*Math.sin(a*R)+y*Math.cos(a*R)]
 const at=(p,x,y=0)=>{const q=rot(x,y,p.a);return[p.x+q[0],p.y+q[1]]}
 const port=(b,o)=>{const[x,y,d]=o==='S'?[L,0,0]:o==='L'?[L-W/2,-W/2,-90]:[L-W/2,W/2,90],q=at(b,x,y);return{x:q[0],y:q[1],a:b.a+d}}
 const poses=bars=>{const r=[];for(const b of bars)r.push(b.p<0?{x:0,y:0,a:S.ang}:port(r[b.p],b.o));return r}
 const corners=(p,x0,x1,e=1)=>[[x0+e,e-W/2],[x1-e,e-W/2],[x1-e,W/2-e],[x0+e,W/2-e]].map(c=>at(p,...c))
-const hit=(A,B)=>{if(Math.hypot(A[0][0]+A[2][0]-B[0][0]-B[2][0],A[0][1]+A[2][1]-B[0][1]-B[2][1])>620)return false;for(const P of[A,B])for(let i=0;i<2;i++){const n=[P[i+1][0]-P[i][0],P[i+1][1]-P[i][1]],f=Q=>Q.map(q=>q[0]*n[0]+q[1]*n[1]),a=f(A),b=f(B);if(Math.max(...a)<=Math.min(...b)||Math.max(...b)<=Math.min(...a))return false}return true}
+const hit=(A,B)=>{if(Math.hypot(A[0][0]+A[2][0]-B[0][0]-B[2][0],A[0][1]+A[2][1]-B[0][1]-B[2][1])>700)return false;for(const P of[A,B])for(let i=0;i<2;i++){const n=[P[i+1][0]-P[i][0],P[i+1][1]-P[i][1]],f=Q=>Q.map(q=>q[0]*n[0]+q[1]*n[1]),a=f(A),b=f(B);if(Math.max(...a)<=Math.min(...b)||Math.max(...b)<=Math.min(...a))return false}return true}
 const bodies=(ps,e=1)=>[corners(ps[0],-CTL,0,e),...ps.map(p=>corners(p,0,L,e))]
 const kids=i=>{const s=new Set([i]);S.bars.forEach((b,j)=>s.has(b.p)&&s.add(j));return s}
-// Teilbaum als eigene Liste, Eltern-Nummern neu gezählt
+// Subtree as its own list, parents renumbered
 const pick=(set)=>{const m={},o=[];S.bars.forEach((b,i)=>{if(set.has(i)){m[i]=o.length;o.push({p:b.p in m?m[b.p]:-1,o:b.o})}});return o}
 const slots=(base,sub)=>{if(base.length+sub.length>MAX)return[];const ps=poses(base),bs=bodies(ps),r=[];ps.forEach((p,i)=>{for(const o of'SLR'){if(base.some(b=>b.p===i&&b.o===o))continue;const q=[port(p,o)];for(let k=1;k<sub.length;k++)q.push(port(q[sub[k].p],sub[k].o));if(!q.some(a=>{const c=corners(a,0,L);return bs.some(b=>hit(b,c))}))r.push({i,o,q})}});return r}
 const join=(base,sub,s)=>[...base,...sub.map((b,k)=>k?{p:b.p+base.length,o:b.o}:{p:s.i,o:s.o})]
@@ -72,7 +77,7 @@ const flip=k=>{const ps=poses(S.bars),path=[];for(let i=k;i>=0;i=S.bars[i].p)pat
  return{bars,ang:((dir(k)+180)%360+360)%360-180}}
 const fits=n=>{const old=S.ang;S.ang=n.ang;const b=bodies(poses(n.bars));S.ang=old;return!b.some((A,i)=>b.some((B,j)=>j>i&&hit(A,B)))}
 const ends=()=>{const r=[];S.bars.forEach((b,i)=>{if(!S.bars.some(c=>c.p===i)){const n=flip(i);if(n.bars.every(b=>b.o)&&fits(n))r.push({i,n})}});return r}
-// Anzahl ändern: hinten kürzen, oder das Muster am letzten Bar fortsetzen
+// Change the count: cut at the end, or continue the pattern at the last bar
 const setCount=n=>{n=Math.min(MAX,Math.max(1,Math.round(n)));if(!Number.isFinite(n)||n===S.bars.length)return draw();keep();sel=-1;pick0=false
  if(n<S.bars.length)S.bars=S.bars.slice(0,n)
  while(S.bars.length<n){const ps=poses(S.bars),bs=bodies(ps),e=S.bars.length-1,eo=S.bars[e].o,w=eo==='L'?'R':eo==='R'?'L':'S',c=corners(port(ps[e],w),0,L)
@@ -83,15 +88,16 @@ const setCount=n=>{n=Math.min(MAX,Math.max(1,Math.round(n)));if(!Number.isFinite
 const keep=()=>{hist.push(JSON.stringify(S));if(hist.length>80)hist.shift()}
 const nice=n=>{const r=Math.round(n*10)/10+0;return r.toLocaleString('en',{maximumFractionDigits:1})}
 const arrow=a=>'→↘↓↙←↖↑↗'[Math.round((((a%360)+360)%360)/45)%8]
-const barSvg=(p,i,c='')=>`<g ${c} data-i="${i}" transform="translate(${p.x} ${p.y}) rotate(${p.a})"><rect width="300" height="45" y="-22.5" rx="5" fill="var(--bar)" stroke="${i===sel?'var(--org)':'#777'}" stroke-width="${i===sel?7:2}"/><rect x="56.8" y="-18" width="190.3" height="36" rx="5" fill="var(--rail)" stroke="var(--teal)" stroke-width="2"/><circle cx="${SMALL}" r="5" fill="#fff" stroke="#333" stroke-width="2"/></g>`
+const barSvg=(p,i,c='')=>`<g ${c} data-i="${i}" transform="translate(${p.x} ${p.y}) rotate(${p.a})"><rect width="${L}" height="${W}" y="${-W/2}" rx="5" fill="var(--bar)" stroke="${i===sel?'var(--org)':'#777'}" stroke-width="${i===sel?7:2}"/><rect x="${HOLE-75.15}" y="-18" width="190.3" height="36" rx="5" fill="var(--rail)" stroke="var(--teal)" stroke-width="2"/><circle cx="${HOLE+50}" r="5" fill="#fff" stroke="#333" stroke-width="2"/></g>`
 const holes=ps=>ps.map(p=>at(p,HOLE))
 function draw(){
+ [L,W,HOLE]=S.d
  const base=drag?.on?drag.base:S.bars,ps=poses(base),c=bodies(ps,0).flat(),X=c.map(q=>q[0]),Y=c.map(q=>q[1]),x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y)
  if(!drag)view=[x0-330,y0-330,x1-x0+660,y1-y0+660]
  v.setAttribute('viewBox',view.join(' '))
  const H=holes(ps),h=H[0],free=drag||pick0?[]:slots(S.bars,[{p:-1}])
  const s=drag?.snap,g=drag?.on&&!s?drag.at:null
- v.innerHTML=`<g transform="translate(${ps[0].x} ${ps[0].y}) rotate(${ps[0].a})"><rect x="${-CTL}" y="-22.5" width="${CTL-2}" height="45" rx="5" fill="var(--ink)"/><text x="${-CTL/2}" y="6" text-anchor="middle" font-size="17" font-weight="700" fill="#fff" transform="rotate(${Math.abs(((ps[0].a+540)%360)-180)>90?180:0} ${-CTL/2} 0)">START</text></g>
+ v.innerHTML=`<g transform="translate(${ps[0].x} ${ps[0].y}) rotate(${ps[0].a})"><rect x="${-CTL}" y="${-W/2}" width="${CTL-2}" height="${W}" rx="5" fill="var(--ink)"/><text x="${-CTL/2}" y="6" text-anchor="middle" font-size="17" font-weight="700" fill="#fff" transform="rotate(${Math.abs(((ps[0].a+540)%360)-180)>90?180:0} ${-CTL/2} 0)">START</text></g>
  ${ps.map((p,i)=>barSvg(p,drag?.on?-9:i,'class="bar"')).join('')}
  ${s?s.q.map(p=>barSvg(p,-9,'opacity=".6"')).join(''):''}${g?`<g opacity=".7" pointer-events="none">${barSvg({x:g[0]-150,y:g[1],a:0},-9)}</g>`:''}
  ${drag?.on?drag.slots.map(q=>{const m=at(q.q[0],150);return`<circle cx="${m[0]}" cy="${m[1]}" r="16" fill="none" stroke="var(--teal)" stroke-width="5" stroke-dasharray="9 7"/>`}).join(''):''}
@@ -101,15 +107,15 @@ function draw(){
  ${drag?'':`<g stroke="#586663" stroke-width="2.5" fill="none"><path d="M${x0} ${y1+110}H${x1}M${x0} ${y1+90}v40M${x1} ${y1+90}v40M${x1+110} ${y0}V${y1}M${x1+90} ${y0}h40M${x1+90} ${y1}h40"/></g><g font-size="34" fill="#586663"><text x="${(x0+x1)/2}" y="${y1+160}" text-anchor="middle">${nice(x1-x0)}</text><text x="${x1+130}" y="${(y0+y1)/2+12}">${nice(y1-y0)}</text></g>`}`
  if(drag)return
  const odd=Math.abs(((S.ang%90)+90)%90-45)<.01
- const rows=H.map((q,i)=>{const b=S.bars[i],u=b.p<0?null:H[b.p],dx=u?q[0]-u[0]:0,dy=u?u[1]-q[1]:0;const sd=d=>Math.abs(d)<.05?'0':nice(Math.abs(d))+' '+t(d>0?'right':'left');return[i+1,u?sd(q[0]-h[0]):'0',u?nice(h[1]-q[1]):'0',u?b.p+1:'',u?sd(dx):'',u?nice(dy):'',!u?'':b.o==='S'?t('straight'):odd?(b.o==='L'?'A':'B'):t('level'),arrow(ps[i].a)]})
+ const rows=H.map((q,i)=>{const b=S.bars[i],u=b.p<0?null:H[b.p],dx=u?q[0]-u[0]:0,dy=u?u[1]-q[1]:0;const sd=d=>Math.abs(d)<.05?'0':nice(Math.abs(d))+' '+t(d>0?'right':'left');return[i+1,u?sd(q[0]-h[0]):'0',u?nice(h[1]-q[1]):'0',u?b.p+1:'',u?sd(dx):'',u?nice(dy):'',!u?'':b.o==='S'?t('straight')+', '+nice(L)+' mm':odd&&Math.abs(W+2*HOLE-L)>3.5?(b.o==='L'?'A':'B'):t('level'),arrow(ps[i].a)]})
  $('tb').innerHTML=rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('');draw.rows=rows
  $('sum').textContent=`${S.bars.length} ${t('bars')}, ${t('size')} ${nice((x1-x0)/10)} × ${nice((y1-y0)/10)} cm`
  $('off').textContent=`Hole 1 is ${nice(h[0]-x0)} mm from the left edge and ${nice(h[1]-y0)} mm from the top edge of the pattern.`
  $('msg').textContent=pick0?t('pick'):S.bars.length>SET?t('over'):''
  $('start').setAttribute('aria-pressed',pick0)
- $('n').value=S.bars.length;$('less').disabled=S.bars.length<2;$('more').disabled=S.bars.length>=MAX
+ DIM.forEach((q,i)=>$('d'+i).value=S.d[i]);$('n').value=S.bars.length;$('less').disabled=S.bars.length<2;$('more').disabled=S.bars.length>=MAX
  $('undo').disabled=!hist.length;$('del').disabled=sel<1
- try{history.replaceState(null,'','#'+encodeURIComponent([ser(),S.ang].join('|')))}catch{}
+ try{history.replaceState(null,'','#'+encodeURIComponent([ser(),S.ang,...(DIM.some((q,i)=>S.d[i]!==q[1])?S.d:[])].join('|')))}catch{}
 }
 function words(){for(const e of document.querySelectorAll('[data-t]'))e.textContent=t(e.dataset.t);document.title=t('title');v.setAttribute('aria-label',t('title'))
  $('pre').innerHTML=`<option value="">${t('pre')}</option>`+Object.keys(PRE).map(k=>`<option>${k}</option>`).join('');
@@ -128,6 +134,8 @@ addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;let m='
 addEventListener('pointercancel',()=>{if(drag){drag=null;draw()}})
 const remove=()=>{if(sel<1)return;keep();const k=kids(sel);S.bars=pick(new Set([...S.bars.keys()].filter(i=>!k.has(i))));sel=-1;draw()}
 $('del').onclick=remove;addEventListener('keydown',e=>{if(e.key==='Escape'&&pick0){pick0=false;draw()}if((e.key==='Delete'||e.key==='Backspace')&&!/INPUT|SELECT/.test(e.target.tagName)){e.preventDefault();remove()}})
+DIM.forEach((q,i)=>$('d'+i).onchange=e=>{const n=+e.target.value;if(e.target.value===''||!Number.isFinite(n))return draw();keep();S.d[i]=Math.min(q[3],Math.max(q[2],n));draw()})
+$('dres').onclick=()=>{keep();S.d=DIM.map(q=>q[1]);draw()}
 $('less').onclick=()=>setCount(S.bars.length-1);$('more').onclick=()=>setCount(S.bars.length+1);$('n').onchange=e=>setCount(e.target.value===''?NaN:+e.target.value)
 $('undo').onclick=()=>{if(hist.length){pick0=false;S=JSON.parse(hist.pop());sel=-1;draw()}}
 const turn=d=>{keep();S.ang=((S.ang+d+180)%360+360)%360-180;draw()};$('rl').onclick=()=>turn(-45);$('rr').onclick=()=>turn(45)
@@ -136,6 +144,6 @@ $('print').onclick=()=>{sel=-1;pick0=false;draw();print()}
 const clip=async(b,s)=>{const k=b.dataset.t;try{await navigator.clipboard.writeText(s);b.textContent=t('copied')}catch{b.textContent=t('nocopy')}setTimeout(()=>b.textContent=t(k),1800)}
 $('copy').onclick=e=>clip(e.target,[t('th'),...draw.rows].map(r=>r.join('\t')).join('\n'))
 $('link').onclick=e=>clip(e.target,location.href)
-try{const q=decodeURIComponent(location.hash.slice(1)).split('|');const b=q.length===2&&parse(q[0]);if(b&&q[1]!==''&&Number.isFinite(+q[1])&&+q[1]%45===0)S={bars:b,ang:+q[1]}}catch{}
+try{const q=decodeURIComponent(location.hash.slice(1)).split('|');const d=q.length===5?q.slice(2).map(Number):DIM.map(x=>x[1]),b=(q.length===2||q.length===5)&&parse(q[0]);if(b&&q[1]!==''&&Number.isFinite(+q[1])&&+q[1]%45===0&&DIM.every((x,i)=>d[i]>=x[2]&&d[i]<=x[3]))S={bars:b,ang:+q[1],d}}catch{}
 words()
 }</script></body></html>

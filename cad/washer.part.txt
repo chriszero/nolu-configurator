@@ -1,0 +1,24 @@
+partdown 3
+part "Washer" {
+  material "PETG"
+  color "#f1f1ee"
+  made by print(walls: 4, infill: 100)
+
+  // ---- Change these first: match them to your screw ----
+  param hole_d = 4.4 mm in 3.9..4.6 mm "Hole for the screw"
+  param head_d = 8.4 mm in 7.4..8.6 mm "Countersink: diameter for a 90 degree head"
+
+  // ---- Must fit the pocket in the rail ----
+  param d = 25 mm in 24..25 mm "Diameter"
+  // why: 1.5 mm at the edge keeps the washer 0.5 mm below the raised box on the back of the bar in every position.
+  param edge = 1.5 mm in 1.2..1.5 mm "Thickness at the edge"
+  // why: Thicker in the middle than a steel washer because plastic is softer. The bar has an open recess here.
+  param middle = 2.6 mm in 2.4..2.8 mm "Thickness in the middle"
+  param hub_d = 16 mm in 14..17 mm "Diameter of the thick middle"
+
+  sketch half on xz { profile = polygon([[hole_d / 2, 0], [d / 2, 0], [d / 2, edge], [hub_d / 2 + 0.6 mm, edge], [hub_d / 2, middle], [head_d / 2, middle], [hole_d / 2, middle - (head_d - hole_d) / 2]]) }
+  disc = revolve(half, axis: y)
+  frame print_bed = place(origin: [0, 0, 0], z: [0, 0, -1], x: [1, 0, 0])
+  frame under = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame top_side = place(origin: [0, 0, middle], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,115 @@
+partdown 3
+part "Wall rail" {
+  material "PETG"
+  color "#f1f1ee"
+  made by print(walls: 4, infill: 40)
+  or made by print(process: "SLS"), material "PA12"
+
+  // ---- Change these first ----
+  // why: The one control for the holding force. Thicker holds harder, but is also harder to take off.
+  param beam = 2.1 mm in 1.2..2.3 mm "Holding force: spring thickness"
+  param grip = 0.85 mm in 0.4..1.2 mm "Hook: grip under the rim"
+  // why: Hole to the middle of the rail, towards the end of the bar marked IN. Use the same value in drill_jig.
+  param screw_y = 20 mm in 17..24 mm "Screw hole: distance from the middle"
+  param screw_d = 4 mm in 3.5..4 mm "Screw"
+  param travel = 4 mm in 3..4.5 mm "Adjustment in every direction"
+  param base = 4 mm in 4..8 mm "Distance from wall to bar"
+  param width = 36 mm in 34..40 mm "Width"
+
+  // ---- Measured on the bar: change only if yours differs ----
+  // Measured on a flatbed scan, 150.0 to 150.4 mm, between the inner edges of the two rear openings.
+  param rim_gap = 150.1 mm in 140..175 mm "Rear openings: distance of the inner edges"
+  param win = 9.2 mm in 8..11 mm "Rear opening: length"
+  // rough: Opening estimated from photos at about 9.2 mm wide, so 0.4 mm clearance per side.
+  param guide_w = 8.4 mm in 6..10 mm "Guide nose: width"
+  // rough: The rim thickness of the opening was not measured.
+  param crest = 2 mm in 1.6..2.2 mm "Hook: height of the tip"
+  // Measured: 2.85 mm to the floor of the opening.
+  param reach = 2.7 mm in 2.5..3.5 mm "Hook: total height"
+  // rough: Opening about 9.2 mm wide in photos, so 0.5 mm clearance per side.
+  param hook_w = 8.2 mm in 6..8.4 mm "Hook: width"
+  // why: Flatter holds harder. Below about 30 degrees the hook may jam and damage the opening.
+  param ledge_angle = 38 deg in 32..50 deg "Hook: slope of the holding step"
+
+  // ---- Details ----
+  param washer_d = 25 mm in 24..25 mm "Washer"
+  param floor = 2 mm in 1.6..2.2 mm "Floor under the washer"
+  param lock_y = 30 mm in 20..38 mm "Second hole (only if needed): distance from the middle"
+  param pry_w = 14 mm in 10..16 mm "Pry notch: width"
+  param pry_d = 2.2 mm in 1.5..2.4 mm "Pry notch: depth"
+  param groove = 0.5 mm in 0.3..0.8 mm "Depth of the grip grooves"
+
+  let e = win / 2
+  let face = e - 0.2 mm
+  let mid_y = rim_gap / 2 + e
+  let ledge = (grip - 0.2 mm) * tan(ledge_angle)
+  let end_y = mid_y + 15.5 mm
+  let pocket_d = washer_d + 2 * travel + 0.5 mm
+  let hub_d = pocket_d + 6.5 mm
+
+  // why: One wide, continuous strip. Narrow arms would be too soft at 4 mm when the bar is pulled off.
+  sketch plate_plan on xy {
+    strip = rect(width, 2 * end_y, corner: 5 mm)
+    hub = circle(d: hub_d, center: [0, -screw_y])
+    outline = round(strip + hub, 2.4 mm)
+  }
+  plate = extrude(plate_plan, base)
+
+  // why: The hook sits on a spring tongue that lies flat in the rail, so the layers bend in their strong direction.
+  sketch spring_plan on xy {
+    pocket = rect(20 mm, e + 0.4 mm - 0.3 mm, center: [-5 mm, (e + 0.4 mm + 0.3 mm) / 2 - mid_y], corner: 0.5 mm)
+    leaf = rect(17 mm, beam, center: [-8.5 mm, face - 0.4 mm - beam / 2 - mid_y])
+    block = rect(hook_w + 0.2 mm, 2.2 mm, center: [0, face - 1.1 mm - mid_y])
+    gap = pocket - round(leaf + block, 0.15 mm)
+    gaps = gap + mirror(gap, across: x)
+  }
+  spring_gaps = cut(spring_plan)
+
+  // why: A gentle wedge at the bottom takes thinner rims without much play. A flat step just below the tip holds the rim. The upper slope guides the hook in.
+  sketch hook_side on yz {
+    hook_shape = polygon([[face - 2.2 mm - mid_y, base - 0.5 mm], [face - mid_y, base - 0.5 mm], [face - mid_y, base + 0.9 mm], [face + 0.2 mm - mid_y, base + crest - ledge], [face + grip - mid_y, base + crest], [face + grip - mid_y, base + crest + 0.08 mm], [face + 0.1 mm - mid_y, base + reach], [face - 2.2 mm - mid_y, base + reach]], corner: [0, 0, 0, 0, 0.05 mm, 0.05 mm, 0.2 mm, 0.3 mm])
+    hooks = hook_shape + mirror(hook_shape, across: y)
+  }
+  hooks = extrude(hook_side, hook_w, both: true)
+
+  // Fixed noses that guide the bar sideways.
+  sketch guide_plan on xy(base - 0.5 mm) {
+    nose = rect(guide_w, 4 mm, center: [0, -1.9 mm - mid_y], corner: 0.6 mm)
+    noses = nose + mirror(nose, across: x)
+  }
+  guides = extrude(guide_plan, 2.5 mm)
+  guide_lead = chamfer(edges(guides.end, guides.sides), 0.6 mm)
+
+  // why: A flat plastic lever goes under the bar here from the long edge. It rests on the rail, not on the wallpaper.
+  sketch pry_plan on xy(base) {
+    notch = rect(width / 2, pry_w, center: [8.5 mm + width / 4, end_y - 32 mm], corner: 1 mm)
+    pair = notch + mirror(notch, across: y)
+    notches = pair + mirror(pair, across: x)
+  }
+  pry_notches = cut(pry_plan, depth: pry_d)
+
+  // Pocket for washer and screw head, large enough for the full adjustment.
+  sketch pocket_plan on xy(base) { washer_area = circle(d: pocket_d, center: [0, -screw_y]) }
+  washer_pocket = cut(pocket_plan, depth: base - floor)
+
+  // why: A round oversize hole instead of a slanted slot, so both directions adjust independently. The washer covers it in every position.
+  sketch window_plan on xy { opening = circle(d: screw_d + 2 * travel, center: [0, -screw_y]) }
+  screw_opening = cut(window_plan)
+
+  // why: Grooves on the wall side that press into textured wallpaper. They are meant to slow down twisting.
+  sketch grip_plan on plate.bottom {
+    bar_line = rect(1.2 mm, 60 mm)
+    lines = repeat(bar_line, at: row(from: [-15 mm, 0], to: [15 mm, 0], count: 7))
+    ring_area = circle(d: hub_d - 3 mm) - circle(d: screw_d + 2 * travel + 3 mm)
+    grooves = move((lines + turn(lines, 90 deg)) & ring_area, by: [0, screw_y])
+  }
+  grip_grooves = cut(grip_plan, depth: groove)
+
+  // Only if needed: second hole against twisting. Mark it after aligning.
+  frame lock_spot = place(origin: [0, lock_y, base], z: [0, 0, 1], x: [1, 0, 0])
+  lock_hole = hole(lock_spot, at: [0, 0], d: screw_d + 0.5 mm, countersink_d: 8.6 mm)
+
+  frame print_bed = place(plate.bottom, at: [0, 0])
+  frame seat = place(origin: [0, 0, base], z: [0, 0, 1], x: [1, 0, 0])
+  frame screw_spot = place(origin: [0, -screw_y, floor], z: [0, 0, 1], x: [1, 0, 0])
+}
